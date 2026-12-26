@@ -224,3 +224,62 @@ def cola(
             }
         )
     return items
+
+
+def intentos_para_metricas(usuario, tema_id: int | None = None) -> list[dict]:
+    qs = Intento.objects.filter(usuario=usuario).select_related("actividad")
+    if tema_id is not None:
+        qs = qs.filter(actividad__tema_id=tema_id)
+    qs = qs.order_by("actividad_id", "momento", "id")
+    return [
+        {
+            "id": str(intento.id),
+            "actividad_id": intento.actividad_id,
+            "enunciado": intento.actividad.enunciado,
+            "momento": intento.momento,
+            "resultado": intento.resultado,
+            "confianza_previa": intento.confianza_previa,
+            "tipo_error": intento.tipo_error,
+        }
+        for intento in qs
+    ]
+
+
+def exportar_datos_de_usuario(usuario) -> dict:
+    return {
+        "actividades": [
+            {
+                "id": actividad.pk,
+                "tema_id": actividad.tema_id,
+                "tipo": actividad.tipo,
+                "enunciado": actividad.enunciado,
+                "respuesta_esperada": actividad.respuesta_esperada,
+                "criterios": actividad.criterios,
+                "estado": actividad.estado,
+                "apunte_origen_id": actividad.apunte_origen_id,
+                "creado": actividad.creado.isoformat(),
+            }
+            for actividad in Actividad.objects.filter(usuario=usuario).order_by("id")
+        ],
+        "intentos": [
+            {
+                "id": str(intento.id),
+                "actividad_id": intento.actividad_id,
+                "momento": intento.momento.isoformat(),
+                "respuesta": intento.respuesta,
+                "resultado": intento.resultado,
+                "confianza_previa": intento.confianza_previa,
+                "tiempo_ms": intento.tiempo_ms,
+                "nivel_ayuda": intento.nivel_ayuda,
+                "tipo_error": intento.tipo_error,
+                "sesion": str(intento.sesion),
+                "recibido_en": intento.recibido_en.isoformat(),
+            }
+            for intento in Intento.objects.filter(usuario=usuario).order_by("momento", "id")
+        ],
+    }
+
+
+def borrar_datos_de_usuario(usuario) -> None:
+    Intento.objects.filter(usuario=usuario).delete()
+    Actividad.objects.filter(usuario=usuario).delete()

@@ -8,6 +8,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from .serializers import LoginSerializer
+from .servicios import borrar_datos_de_usuario, exportar_datos_de_usuario
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")
@@ -56,3 +57,26 @@ class SesionView(APIView):
         if request.user.is_authenticated:
             return Response({"autenticado": True, "usuario": request.user.get_username()})
         return Response({"autenticado": False, "usuario": None})
+
+
+class ExportarDatosView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response(exportar_datos_de_usuario(request.user))
+
+
+class BorrarDatosView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        if request.data.get("confirmacion") != "BORRAR TODO":
+            return Response(
+                {
+                    "codigo": "confirmacion_invalida",
+                    "detalle": "Debe confirmar escribiendo BORRAR TODO.",
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        borrar_datos_de_usuario(request.user)
+        return Response({"borrado": True})

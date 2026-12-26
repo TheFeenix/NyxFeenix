@@ -96,3 +96,39 @@ def actualizar_apunte(
             contenido=actual.contenido,
         )
     return actual
+
+
+def exportar_datos_de_usuario(usuario) -> dict:
+    return {
+        "apuntes": [
+            {
+                "id": apunte.pk,
+                "tema_id": apunte.tema_id,
+                "titulo": apunte.titulo,
+                "contenido": apunte.contenido,
+                "version": apunte.version,
+                "privado": apunte.privado,
+                "creado": apunte.creado.isoformat(),
+                "modificado": apunte.modificado.isoformat(),
+            }
+            for apunte in Apunte.objects.filter(usuario=usuario).order_by("id")
+        ],
+        "versiones": [
+            {
+                "id": version.pk,
+                "apunte_id": version.apunte_id,
+                "version": version.version,
+                "contenido": version.contenido,
+                "fecha": version.fecha.isoformat(),
+            }
+            for version in VersionApunte.objects.filter(apunte__usuario=usuario).order_by(
+                "apunte_id",
+                "version",
+            )
+        ],
+    }
+
+
+def borrar_datos_de_usuario(usuario) -> None:
+    VersionApunte.objects.filter(apunte__usuario=usuario).delete()
+    Apunte.objects.filter(usuario=usuario).delete()

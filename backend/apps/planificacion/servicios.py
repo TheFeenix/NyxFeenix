@@ -94,3 +94,24 @@ def ids_con_estado(usuario_id: int) -> set[int]:
             algoritmo=settings.ALGORITMO_PLANIFICADOR,
         ).values_list("actividad_id", flat=True)
     )
+
+
+def exportar_datos_de_usuario(usuario) -> dict:
+    return {
+        "estados_repaso": [
+            {
+                "id": estado.pk,
+                "actividad_id": estado.actividad_id,
+                "algoritmo": estado.algoritmo,
+                "version_parametros": estado.version_parametros,
+                "estado": estado.estado,
+                "proximo_repaso": estado.proximo_repaso.isoformat(),
+                "calculado_en": estado.calculado_en.isoformat(),
+            }
+            for estado in EstadoDeRepaso.objects.filter(usuario=usuario).order_by("id")
+        ]
+    }
+
+
+def borrar_datos_de_usuario(usuario) -> None:
+    EstadoDeRepaso.objects.filter(usuario=usuario).delete()
