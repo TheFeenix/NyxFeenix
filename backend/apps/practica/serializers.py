@@ -120,3 +120,26 @@ class IntentoSerializer(serializers.ModelSerializer):
         if not Actividad.objects.filter(usuario=usuario, pk=value).exists():
             raise serializers.ValidationError("Actividad no encontrada.")
         return value
+
+
+class IntentoLoteItemSerializer(IntentoSerializer):
+    confianza_previa = serializers.IntegerField(
+        min_value=1,
+        max_value=5,
+        required=False,
+        allow_null=True,
+        default=None,
+    )
+    tipo_error = serializers.ChoiceField(
+        choices=Intento.TipoError.choices,
+        required=False,
+        allow_null=True,
+        default=None,
+    )
+
+    def validate_id(self, value):
+        return value
+
+
+class IntentoLoteSerializer(serializers.Serializer):
+    intentos = serializers.ListField(child=serializers.DictField(), max_length=200)

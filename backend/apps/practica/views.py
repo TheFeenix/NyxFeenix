@@ -1,12 +1,15 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
+from django.utils import timezone
 from rest_framework import generics, status, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from .models import Actividad, Intento
-from .serializers import ActividadSerializer, IntentoSerializer
+from .serializers import ActividadSerializer, IntentoLoteSerializer, IntentoSerializer
+from .servicios import cola, reconstruir_estado_de_actividad, registrar_lote
 
 
 class ActividadViewSet(viewsets.ModelViewSet):
@@ -42,9 +45,10 @@ class IntentoListaCrearView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         try:
-            serializer.save(usuario=self.request.user)
+            intento = serializer.save(usuario=self.request.user)
         except (DjangoValidationError, IntegrityError):
             raise ValidationError({"id": "Ya existe un intento con este identificador."})
+        reconstruir_estado_de_actividad(self.request.user, intento.actividad_id)
 
 
 class IntentoDetalleView(generics.RetrieveAPIView):
@@ -54,3 +58,56 @@ class IntentoDetalleView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return Intento.objects.filter(usuario=self.request.user)
+
+
+class IntentoLoteView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = IntentoLoteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        resultado = registrar_lote(
+            request.user,
+            serializer.validated_data["intentos"],
+            contexto_request=request,
+        )
+        return Response(resultado)
+
+
+def _entero_no_negativo(valor: str | None, por_defecto: int, nombre: str) -> int:
+    if valor is None:
+        return por_defecto
+    if not valor.isdigit():
+        raise ValidationError({nombre: "Debe ser un entero no negativo."})
+    return int(valor)
+
+
+class ColaView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        dias = _entero_no_negativo(request.query_params.get("dias"), 2, "dias")
+        limite_nuevas = _entero_no_negativo(
+            request.query_params.get("limite_nuevas"),
+            10,
+            "limite_nuevas",
+        )
+        ahora = timezone.now()
+        items = cola(request.user, ahora, dias_adelante=dias, limite_nuevas=limite_nuevas)
+        return Response(
+            {
+                "generada_en": ahora.isoformat(),
+                "items": [
+                    {
+                        "actividad": ActividadSerializer(item["actividad"]).data,
+                        "proximo_repaso": (
+                            item["proximo_repaso"].isoformat()
+                            if item["proximo_repaso"] is not None
+                            else None
+                        ),
+                        "nueva": item["nueva"],
+                    }
+                    for item in items
+                ],
+            }
+        )
