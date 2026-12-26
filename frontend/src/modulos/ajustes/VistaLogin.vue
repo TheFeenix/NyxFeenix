@@ -32,25 +32,48 @@ async function enviar(): Promise<void> {
 </script>
 
 <template>
-  <main>
-    <h1>Iniciar sesion</h1>
-    <form @submit.prevent="enviar">
-      <div>
-        <label for="login-usuario">Usuario</label>
-        <input id="login-usuario" v-model="usuario" type="text" required autocomplete="username" />
+  <main class="auth-wrap">
+    <div class="card auth-card stack">
+      <div class="row">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M4 19L12 5L20 19H15.5L12 12.5L8.5 19H4Z" fill="currentColor" />
+          </svg>
+        </span>
+        <div>
+          <h1 class="section-title" style="margin: 0">NyxFeenix</h1>
+          <p class="muted">Inicia sesion para continuar</p>
+        </div>
       </div>
-      <div>
-        <label for="login-clave">Clave</label>
-        <input
-          id="login-clave"
-          v-model="clave"
-          type="password"
-          required
-          autocomplete="current-password"
-        />
-      </div>
-      <p v-if="error" role="alert">{{ error }}</p>
-      <button type="submit" :disabled="enviando">Entrar</button>
-    </form>
+
+      <form class="stack" @submit.prevent="enviar">
+        <div class="field">
+          <label for="login-usuario">Usuario</label>
+          <input
+            id="login-usuario"
+            v-model="usuario"
+            class="input"
+            type="text"
+            required
+            autocomplete="username"
+          />
+        </div>
+        <div class="field">
+          <label for="login-clave">Clave</label>
+          <input
+            id="login-clave"
+            v-model="clave"
+            class="input"
+            type="password"
+            required
+            autocomplete="current-password"
+          />
+        </div>
+        <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+        <button type="submit" class="btn btn-primary btn-full" :disabled="enviando">
+          {{ enviando ? 'Entrando...' : 'Entrar' }}
+        </button>
+      </form>
+    </div>
   </main>
 </template>

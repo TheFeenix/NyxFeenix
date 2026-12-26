@@ -41,38 +41,50 @@ async function crear(): Promise<void> {
 </script>
 
 <template>
-  <form @submit.prevent="crear">
-    <h3>Nueva actividad</h3>
-    <div>
-      <label for="actividad-tipo">Tipo</label>
-      <select id="actividad-tipo" v-model="tipo">
-        <option value="pregunta_respuesta">Pregunta y respuesta</option>
-        <option value="completar">Completar</option>
-        <option value="respuesta_libre">Respuesta libre</option>
-      </select>
+  <form class="stack" @submit.prevent="crear">
+    <h3 style="margin: 0; font-size: 1rem">Nueva actividad</h3>
+    <div class="grid-2">
+      <div class="field">
+        <label for="actividad-tipo">Tipo</label>
+        <select id="actividad-tipo" v-model="tipo" class="select">
+          <option value="pregunta_respuesta">Pregunta y respuesta</option>
+          <option value="completar">Completar</option>
+          <option value="respuesta_libre">Respuesta libre</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="actividad-apunte">Apunte de origen</label>
+        <select id="actividad-apunte" v-model="apunteOrigen" class="select">
+          <option value="">Ninguno</option>
+          <option v-for="apunte in props.apuntes" :key="apunte.id" :value="String(apunte.id)">
+            {{ apunte.titulo }}
+          </option>
+        </select>
+      </div>
     </div>
-    <div>
-      <label for="actividad-enunciado">Enunciado</label>
-      <textarea id="actividad-enunciado" v-model="enunciado" rows="2" required />
+    <div class="grid-2">
+      <div class="field">
+        <label for="actividad-enunciado">Enunciado</label>
+        <textarea id="actividad-enunciado" v-model="enunciado" class="textarea" rows="3" required />
+      </div>
+      <div class="field">
+        <label for="actividad-respuesta">Respuesta esperada</label>
+        <textarea
+          id="actividad-respuesta"
+          v-model="respuestaEsperada"
+          class="textarea"
+          rows="3"
+          required
+        />
+      </div>
     </div>
-    <div>
-      <label for="actividad-respuesta">Respuesta esperada</label>
-      <textarea id="actividad-respuesta" v-model="respuestaEsperada" rows="2" required />
+    <div class="field">
+      <label for="actividad-criterios">Criterios (opcional)</label>
+      <textarea id="actividad-criterios" v-model="criterios" class="textarea" rows="2" />
     </div>
-    <div>
-      <label for="actividad-criterios">Criterios</label>
-      <textarea id="actividad-criterios" v-model="criterios" rows="2" />
+    <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+    <div class="row">
+      <button type="submit" class="btn btn-primary">Crear actividad</button>
     </div>
-    <div>
-      <label for="actividad-apunte">Apunte de origen</label>
-      <select id="actividad-apunte" v-model="apunteOrigen">
-        <option value="">Ninguno</option>
-        <option v-for="apunte in props.apuntes" :key="apunte.id" :value="String(apunte.id)">
-          {{ apunte.titulo }}
-        </option>
-      </select>
-    </div>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <button type="submit">Crear actividad</button>
   </form>
 </template>

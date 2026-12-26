@@ -34,31 +34,41 @@ async function salir(): Promise<void> {
 </script>
 
 <template>
-  <main>
-    <h1>Ajustes</h1>
-
-    <section>
-      <h2>Accesibilidad</h2>
+  <main class="page-shell page-shell-narrow">
+    <div class="page-header">
       <div>
-        <label for="ajustes-tamano-texto">Tamano de texto ({{ tamanoTexto }}px)</label>
-        <input
-          id="ajustes-tamano-texto"
-          v-model.number="tamanoTexto"
-          type="range"
-          min="14"
-          max="24"
-          step="1"
-          @input="alCambiarTamano"
-        />
+        <h1 class="page-title">Ajustes</h1>
+        <p class="page-subtitle">Preferencias de lectura, respaldo y sesion.</p>
       </div>
-    </section>
+    </div>
 
-    <VistaDatos />
+    <div class="stack">
+      <section class="card stack">
+        <h2 class="section-title" style="margin: 0">Accesibilidad</h2>
+        <div class="field">
+          <label for="ajustes-tamano-texto">Tamano de texto ({{ tamanoTexto }}px)</label>
+          <input
+            id="ajustes-tamano-texto"
+            v-model.number="tamanoTexto"
+            class="range-input"
+            type="range"
+            min="14"
+            max="24"
+            step="1"
+            @input="alCambiarTamano"
+          />
+        </div>
+      </section>
 
-    <section>
-      <h2>Sesion</h2>
-      <p v-if="sesion.usuario">Usuario actual: {{ sesion.usuario }}</p>
-      <button type="button" @click="salir">Cerrar sesion</button>
-    </section>
+      <VistaDatos />
+
+      <section class="card row-between">
+        <div>
+          <h2 class="section-title" style="margin: 0">Sesion</h2>
+          <p v-if="sesion.usuario" class="muted">Usuario actual: {{ sesion.usuario }}</p>
+        </div>
+        <button type="button" class="btn btn-secondary" @click="salir">Cerrar sesion</button>
+      </section>
+    </div>
   </main>
 </template>

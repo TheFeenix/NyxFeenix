@@ -12,6 +12,7 @@ import {
 import { sincronizarAhora } from '@/sincronizacion/sincronizador'
 
 const cola = ref<RegistroCola[]>([])
+const totalInicial = ref(0)
 const cargando = ref(true)
 const sesionId = ref('')
 const respuesta = ref('')
@@ -30,6 +31,13 @@ const puedeMostrarRespuesta = computed(
   () => respuesta.value.trim().length > 0 || respondioMentalmente.value,
 )
 const resumen = computed(() => calcularResumenSesion(resultados.value))
+const progresoPorcentaje = computed(() => {
+  if (totalInicial.value === 0) {
+    return 0
+  }
+  const completadas = Math.max(0, totalInicial.value - cola.value.length)
+  return Math.round((completadas / totalInicial.value) * 100)
+})
 
 function resetearTarjeta(): void {
   respuesta.value = ''
@@ -77,7 +85,9 @@ onMounted(async () => {
   try {
     sesionId.value = crearUuid()
     const items = await listarColaLocal()
-    cola.value = ordenarColaSesion(items, new Date())
+    const ordenados = ordenarColaSesion(items, new Date())
+    cola.value = ordenados
+    totalInicial.value = ordenados.length
     resetearTarjeta()
   } catch (err) {
     error.value = err instanceof Error ? err.message : 'No se pudo cargar la cola local.'
@@ -133,95 +143,160 @@ async function calificar(resultado: 1 | 2 | 3 | 4): Promise<void> {
 </script>
 
 <template>
-  <main>
-    <h1>Sesion de repaso</h1>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <p v-else-if="cargando">Cargando cola local...</p>
+  <main class="page-shell page-shell-narrow">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Sesion de repaso</h1>
+        <p v-if="actual !== null" class="page-subtitle">
+          Pendientes en esta sesion: {{ cola.length }}
+        </p>
+      </div>
+      <span v-if="actual !== null" class="badge badge-primary">
+        {{ progresoPorcentaje }}%
+      </span>
+    </div>
 
-    <section v-else-if="actual === null && resultados.length === 0">
-      <p>La cola local esta vacia. Sincroniza para descargar tus actividades.</p>
+    <div v-if="actual !== null" class="progress-track" style="margin-bottom: 1.25rem">
+      <div class="progress-fill" :style="{ width: `${progresoPorcentaje}%` }" />
+    </div>
+
+    <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+    <div v-else-if="cargando" class="card empty-state">Cargando cola local...</div>
+
+    <section v-else-if="actual === null && resultados.length === 0" class="card stack">
+      <h2 class="section-title" style="margin: 0">No hay actividades en cola</h2>
+      <p class="muted">
+        Pulsa Sincronizar en la barra superior para descargar tus actividades vencidas y nuevas.
+      </p>
+      <div class="row">
+        <button type="button" class="btn btn-primary" @click="sincronizarAhora">
+          Sincronizar ahora
+        </button>
+      </div>
     </section>
 
-    <section v-else-if="actual === null">
-      <h2>Sesion completada</h2>
-      <p>Respondidas: {{ resumen.respondidas }}</p>
-      <p>Otra vez: {{ resumen.otraVez }}</p>
-      <p>Dificil: {{ resumen.dificil }}</p>
-      <p>Bien: {{ resumen.bien }}</p>
-      <p>Facil: {{ resumen.facil }}</p>
+    <section v-else-if="actual === null" class="card stack">
+      <h2 class="section-title" style="margin: 0">Sesion completada</h2>
+      <div class="grid-4">
+        <div class="kpi-card">
+          <div class="kpi-label">Respondidas</div>
+          <div class="kpi-value">{{ resumen.respondidas }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Otra vez</div>
+          <div class="kpi-value">{{ resumen.otraVez }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Dificil / Bien</div>
+          <div class="kpi-value">{{ resumen.dificil + resumen.bien }}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Facil</div>
+          <div class="kpi-value">{{ resumen.facil }}</div>
+        </div>
+      </div>
     </section>
 
-    <section v-else>
-      <p>Pendientes en esta sesion: {{ cola.length }}</p>
-      <article>
-        <h2>{{ actual.actividad.enunciado }}</h2>
+    <article v-else class="card stack">
+      <div class="row-between">
+        <span class="badge badge-primary">{{ actual.actividad.tipo }}</span>
+        <span v-if="actual.nueva" class="badge badge-ok">Nueva</span>
+      </div>
 
-        <div>
-          <label for="repaso-confianza">Confianza previa (1 a 5, opcional)</label>
-          <select id="repaso-confianza" v-model="confianzaPrevia">
-            <option :value="null">Sin indicar</option>
-            <option :value="1">1</option>
-            <option :value="2">2</option>
-            <option :value="3">3</option>
-            <option :value="4">4</option>
-            <option :value="5">5</option>
-          </select>
-        </div>
+      <h2 class="flashcard-question">{{ actual.actividad.enunciado }}</h2>
 
-        <div>
-          <label for="repaso-respuesta">Tu respuesta</label>
-          <textarea
-            id="repaso-respuesta"
-            v-model="respuesta"
-            rows="4"
-            :disabled="mostrandoRespuesta"
-          />
-        </div>
+      <div class="field">
+        <label for="repaso-confianza">Confianza previa (1 a 5, opcional)</label>
+        <select id="repaso-confianza" v-model="confianzaPrevia" class="select">
+          <option :value="null">Sin indicar</option>
+          <option :value="1">1 - Muy inseguro</option>
+          <option :value="2">2 - Dudoso</option>
+          <option :value="3">3 - Moderado</option>
+          <option :value="4">4 - Seguro</option>
+          <option :value="5">5 - Muy seguro</option>
+        </select>
+      </div>
 
-        <div>
-          <input
-            id="repaso-mental"
-            v-model="respondioMentalmente"
-            type="checkbox"
-            :disabled="mostrandoRespuesta"
-          />
-          <label for="repaso-mental">Lo respondi mentalmente</label>
-        </div>
+      <div class="field">
+        <label for="repaso-respuesta">Tu respuesta</label>
+        <textarea
+          id="repaso-respuesta"
+          v-model="respuesta"
+          class="textarea"
+          rows="4"
+          :disabled="mostrandoRespuesta"
+        />
+      </div>
 
+      <div class="checkbox-row">
+        <input
+          id="repaso-mental"
+          v-model="respondioMentalmente"
+          type="checkbox"
+          :disabled="mostrandoRespuesta"
+        />
+        <label for="repaso-mental">Lo respondi mentalmente</label>
+      </div>
+
+      <div v-if="!mostrandoRespuesta" class="row">
         <button
-          v-if="!mostrandoRespuesta"
           type="button"
+          class="btn btn-primary btn-full"
           :disabled="!puedeMostrarRespuesta"
           @click="mostrarRespuesta"
         >
           Mostrar respuesta
         </button>
+      </div>
 
-        <div v-else>
-          <h3>Respuesta esperada</h3>
-          <p>{{ actual.actividad.respuesta_esperada }}</p>
-          <p v-if="actual.actividad.criterios">Criterios: {{ actual.actividad.criterios }}</p>
+      <div v-else class="stack">
+        <div class="answer-box">
+          <p class="answer-label">Respuesta esperada</p>
+          <p class="answer-text">{{ actual.actividad.respuesta_esperada }}</p>
+          <p v-if="actual.actividad.criterios" class="muted" style="margin-top: 0.5rem">
+            Criterios: {{ actual.actividad.criterios }}
+          </p>
+        </div>
 
-          <p>Califica tu recuerdo (teclas 1 a 4):</p>
-          <div class="acciones-calificacion">
-            <button type="button" @click="elegirOtraVez">1. Otra vez</button>
-            <button type="button" @click="calificar(2)">2. Dificil</button>
-            <button type="button" @click="calificar(3)">3. Bien</button>
-            <button type="button" @click="calificar(4)">4. Facil</button>
+        <div class="stack-sm">
+          <p class="muted">Califica tu recuerdo:</p>
+          <div class="grid-4">
+            <button type="button" class="btn-rate btn-rate-again" @click="elegirOtraVez">
+              <span class="kbd">1</span>
+              <span>Otra vez</span>
+            </button>
+            <button type="button" class="btn-rate btn-rate-hard" @click="calificar(2)">
+              <span class="kbd">2</span>
+              <span>Dificil</span>
+            </button>
+            <button type="button" class="btn-rate btn-rate-good" @click="calificar(3)">
+              <span class="kbd">3</span>
+              <span>Bien</span>
+            </button>
+            <button type="button" class="btn-rate btn-rate-easy" @click="calificar(4)">
+              <span class="kbd">4</span>
+              <span>Facil</span>
+            </button>
           </div>
+        </div>
 
-          <div v-if="esperandoTipoError">
+        <div v-if="esperandoTipoError" class="diff-box stack-sm">
+          <div class="field">
             <label for="repaso-tipo-error">Tipo de error (opcional)</label>
-            <select id="repaso-tipo-error" v-model="tipoError">
+            <select id="repaso-tipo-error" v-model="tipoError" class="select">
               <option :value="null">Sin especificar</option>
               <option value="conceptual">Conceptual</option>
               <option value="procedimental">Procedimental</option>
               <option value="descuido">Descuido</option>
             </select>
-            <button type="button" @click="calificar(1)">Confirmar Otra vez</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn btn-danger btn-sm" @click="calificar(1)">
+              Confirmar Otra vez
+            </button>
           </div>
         </div>
-      </article>
-    </section>
+      </div>
+    </article>
   </main>
 </template>

@@ -115,37 +115,72 @@ async function usarServidor(): Promise<void> {
 </script>
 
 <template>
-  <section>
-    <h3>Editar apunte (version {{ versionBase }})</h3>
-    <form @submit.prevent="guardar()">
-      <div>
+  <section class="card stack">
+    <div class="row-between">
+      <h3 class="section-title" style="margin: 0">Editor de apunte</h3>
+      <span class="badge badge-primary">Version {{ versionBase }}</span>
+    </div>
+
+    <form class="stack" @submit.prevent="guardar()">
+      <div class="field">
         <label :for="`apunte-titulo-${props.apunte.id}`">Titulo</label>
-        <input :id="`apunte-titulo-${props.apunte.id}`" v-model="titulo" type="text" required />
+        <input
+          :id="`apunte-titulo-${props.apunte.id}`"
+          v-model="titulo"
+          class="input"
+          type="text"
+          required
+        />
       </div>
-      <div>
+      <div class="field">
         <label :for="`apunte-contenido-${props.apunte.id}`">Contenido</label>
-        <textarea :id="`apunte-contenido-${props.apunte.id}`" v-model="contenido" rows="6" />
+        <textarea
+          :id="`apunte-contenido-${props.apunte.id}`"
+          v-model="contenido"
+          class="textarea"
+          rows="10"
+        />
       </div>
-      <button type="submit" :disabled="guardando">Guardar</button>
+      <div class="row">
+        <button type="submit" class="btn btn-primary" :disabled="guardando">
+          {{ guardando ? 'Guardando...' : 'Guardar cambios' }}
+        </button>
+      </div>
     </form>
 
-    <p v-if="mensaje">{{ mensaje }}</p>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="mensaje" class="alert alert-ok" role="status">{{ mensaje }}</p>
+    <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
 
-    <div v-if="conflicto" role="alert">
-      <h4>Conflicto de version</h4>
-      <div>
-        <p>Tu version:</p>
-        <pre>{{ conflicto.contenidoLocal }}</pre>
+    <div v-if="conflicto" class="alert alert-warn stack" role="alert">
+      <h4 style="margin: 0">Conflicto de version detectado</h4>
+      <div class="grid-2">
+        <div class="diff-box">
+          <strong>Tu version</strong>
+          <pre>{{ conflicto.contenidoLocal }}</pre>
+        </div>
+        <div class="diff-box">
+          <strong>Servidor (v{{ conflicto.actual.version }})</strong>
+          <pre>{{ conflicto.actual.contenido }}</pre>
+        </div>
       </div>
-      <div>
-        <p>Version del servidor (version {{ conflicto.actual.version }}):</p>
-        <pre>{{ conflicto.actual.contenido }}</pre>
+      <div class="row">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          :disabled="guardando"
+          @click="conservarMia"
+        >
+          Conservar la mia
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm"
+          :disabled="guardando"
+          @click="usarServidor"
+        >
+          Usar la del servidor
+        </button>
       </div>
-      <button type="button" :disabled="guardando" @click="conservarMia">Conservar la mia</button>
-      <button type="button" :disabled="guardando" @click="usarServidor">
-        Usar la del servidor
-      </button>
     </div>
   </section>
 </template>

@@ -59,25 +59,60 @@ async function borrarDatos(): Promise<void> {
 </script>
 
 <template>
-  <section>
-    <h2>Exportar y borrar datos</h2>
-    <p>
-      <button type="button" :disabled="procesando" @click="exportarDatos">
-        Exportar datos en JSON
-      </button>
-    </p>
-
-    <form @submit.prevent="borrarDatos">
+  <div class="stack">
+    <section class="card stack">
       <div>
-        <label for="confirmar-borrado">
-          Para borrar todos tus datos, escribe <strong>BORRAR TODO</strong>
-        </label>
-        <input id="confirmar-borrado" v-model="confirmacion" type="text" autocomplete="off" />
+        <h2 class="section-title" style="margin: 0">Exportar datos</h2>
+        <p class="muted">
+          Descarga una copia completa en JSON de tus temas, apuntes, actividades, intentos y
+          estados de repaso.
+        </p>
       </div>
-      <button type="submit" :disabled="procesando">Borrar todos los datos</button>
-    </form>
+      <div class="row">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          :disabled="procesando"
+          @click="exportarDatos"
+        >
+          Exportar datos en JSON
+        </button>
+      </div>
+    </section>
 
-    <p v-if="mensaje" role="status">{{ mensaje }}</p>
-    <p v-if="error" role="alert">{{ error }}</p>
-  </section>
+    <section class="card card-danger stack">
+      <div>
+        <h2 class="section-title" style="margin: 0; color: var(--peligro-texto-suave)">
+          Zona de peligro
+        </h2>
+        <p class="muted">
+          Elimina de forma irreversible todos tus datos del servidor y de este dispositivo. Tu
+          cuenta permanecera activa.
+        </p>
+      </div>
+
+      <form class="stack" @submit.prevent="borrarDatos">
+        <div class="field">
+          <label for="confirmar-borrado">
+            Para confirmar, escribe <strong>BORRAR TODO</strong>
+          </label>
+          <input
+            id="confirmar-borrado"
+            v-model="confirmacion"
+            class="input"
+            type="text"
+            autocomplete="off"
+          />
+        </div>
+        <div class="row">
+          <button type="submit" class="btn btn-danger" :disabled="procesando">
+            Borrar todos los datos
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <p v-if="mensaje" class="alert alert-ok" role="status">{{ mensaje }}</p>
+    <p v-if="error" class="alert alert-error" role="alert">{{ error }}</p>
+  </div>
 </template>
