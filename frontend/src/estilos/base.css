@@ -1,0 +1,156 @@
+:root {
+  --tamano-texto: 16px;
+  --fondo: #ffffff;
+  --superficie: #f3f4f6;
+  --texto: #111827;
+  --texto-secundario: #374151;
+  --borde: #6b7280;
+  --primario: #1b4332;
+  --primario-texto: #ffffff;
+  --error: #991b1b;
+  --foco: #1d4ed8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #111827;
+    --superficie: #1f2937;
+    --texto: #f9fafb;
+    --texto-secundario: #d1d5db;
+    --borde: #9ca3af;
+    --primario: #52b788;
+    --primario-texto: #0b1f17;
+    --error: #fca5a5;
+    --foco: #93c5fd;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: var(--tamano-texto);
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+  background-color: var(--fondo);
+  color: var(--texto);
+}
+
+#app {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+a {
+  color: var(--primario);
+  display: inline-flex;
+  align-items: center;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: var(--texto);
+  background-color: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+  padding: 0.4rem 0.65rem;
+  min-width: 24px;
+  min-height: 24px;
+}
+
+button {
+  background-color: var(--primario);
+  color: var(--primario-texto);
+  border-color: var(--primario);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+input[type='checkbox'] {
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+}
+
+label {
+  display: block;
+  margin-top: 0.75rem;
+  margin-bottom: 0.25rem;
+  color: var(--texto-secundario);
+  font-weight: 600;
+}
+
+textarea,
+input[type='text'],
+input[type='password'],
+input[type='date'],
+input[type='number'],
+select {
+  width: 100%;
+  max-width: 36rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+}
+
+th,
+td {
+  border: 1px solid var(--borde);
+  padding: 0.5rem;
+  text-align: left;
+}
+
+section {
+  background-color: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  padding: 1rem;
+  margin-top: 1rem;
+}
+
+[role='alert'] {
+  color: var(--error);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.acciones-calificacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

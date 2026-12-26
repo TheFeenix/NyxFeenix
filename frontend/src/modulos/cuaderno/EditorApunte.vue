@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import { ErrorApi } from '@/api/cliente'
 import type { Apunte } from '@/api/tipos'
+import { eliminarApuntePendiente } from '@/local/operaciones'
 import {
   estadoUsarServidor,
   extraerConflictoApunte,
@@ -29,15 +30,31 @@ const error = ref('')
 const guardando = ref(false)
 const conflicto = ref<EstadoConflictoApunte | null>(null)
 
+async function cargarConflictoSync(apunteId: number): Promise<void> {
+  const pendiente = await apuntesStore.obtenerConflictoPendiente(apunteId)
+  if (pendiente && pendiente.conflicto !== null) {
+    conflicto.value = {
+      tituloLocal: pendiente.titulo,
+      contenidoLocal: pendiente.contenido,
+      actual: pendiente.conflicto,
+    }
+  }
+}
+
+onMounted(async () => {
+  await cargarConflictoSync(props.apunte.id)
+})
+
 watch(
   () => props.apunte,
-  (nuevo) => {
+  async (nuevo) => {
     titulo.value = nuevo.titulo
     contenido.value = nuevo.contenido
     versionBase.value = nuevo.version
     conflicto.value = null
     mensaje.value = ''
     error.value = ''
+    await cargarConflictoSync(nuevo.id)
   },
 )
 
@@ -69,7 +86,7 @@ async function guardar(payload?: {
     } else if (err instanceof ErrorApi) {
       error.value = err.detalle
     } else {
-      error.value = 'No se pudo guardar el apunte.'
+      mensaje.value = 'Sin conexion. Edicion guardada localmente para sincronizar.'
     }
   } finally {
     guardando.value = false
@@ -83,7 +100,7 @@ async function conservarMia(): Promise<void> {
   await guardar(payloadConservarMia(conflicto.value))
 }
 
-function usarServidor(): void {
+async function usarServidor(): Promise<void> {
   if (conflicto.value === null) {
     return
   }
@@ -92,6 +109,7 @@ function usarServidor(): void {
   contenido.value = estado.contenido
   versionBase.value = estado.versionBase
   conflicto.value = null
+  await eliminarApuntePendiente(props.apunte.id)
   mensaje.value = `Actualizado a version ${estado.versionBase} del servidor.`
 }
 </script>
